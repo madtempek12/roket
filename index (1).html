@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Game Roket vs Asteroid - Upgrade</title>
+    <style>
+        :root {
+            --bg: #1e1e1e;
+            --surface: #2a2a2a;
+            --border: #444;
+            --text: #d4d4d4;
+            --accent: #9e9e9e;
+            --silver: #b0b0b0;
+            --orange: #ff8c00;
+            --gold: #ffb347;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #1a1a1a;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #222;
+            image-rendering: auto;
+        }
+
+        #notification {
+            position: fixed;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #ff8c00;
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 6px 25px rgba(255, 140, 0, 0.5);
+            transition: top 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 100;
+            text-align: center;
+            max-width: 90%;
+            white-space: nowrap;
+            pointer-events: none;
+            letter-spacing: 0.3px;
+        }
+
+        #notification.show {
+            top: 24px;
+        }
+
+        #menuScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            background-color: rgba(20, 20, 20, 0.96);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            transition: opacity 0.5s ease;
+        }
+
+        #menuScreen.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #menuScreen .menu-icon {
+            font-size: 70px;
+            margin-bottom: 8px;
+            animation: float 2.5s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%,
+            100% {
+                transform: translateY(0);
+            }
+            50% {
+                transform: translateY(-18px);
+            }
+        }
+
+        #menuScreen h2 {
+            font-size: 32px;
+            margin-bottom: 6px;
+            color: #d4d4d4;
+            letter-spacing: 1px;
+            text-shadow: 0 0 20px rgba(180, 180, 180, 0.3);
+        }
+
+        #menuScreen .subtitle {
+            font-size: 14px;
+            margin-bottom: 30px;
+            color: #999;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, #6e6e6e, #4a4a4a);
+            color: #e0e0e0;
+            border: 2px solid #777;
+            padding: 16px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn-play:hover {
+            background: linear-gradient(135deg, #888, #5a5a5a);
+            border-color: #999;
+            box-shadow: 0 8px 28px rgba(150, 150, 150, 0.25);
+            transform: translateY(-2px);
+        }
+        .btn-play:active {
+            transform: scale(0.95);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        #rippleOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            pointer-events: none;
+            z-index: 60;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #rippleOverlay.active {
+            display: flex;
+        }
+
+        .ripple-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 7px solid #b0b0b0;
+            background: transparent;
+            opacity: 0.9;
+            box-shadow: 0 0 30px rgba(180, 180, 180, 0.5), 0 0 80px rgba(160, 160, 160, 0.25);
+        }
+
+        .ripple-ring.animate {
+            animation: rippleExpand 1.3s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+        }
+
+        .ripple-ring:nth-child(2) {
+            animation-delay: 0.15s;
+            border-color: #c0c0c0;
+            border-width: 5px;
+        }
+        .ripple-ring:nth-child(3) {
+            animation-delay: 0.3s;
+            border-color: #d0d0d0;
+            border-width: 3px;
+        }
+
+        @keyframes rippleExpand {
+            0% {
+                transform: translate(-50%, -50%) scale(0);
+                opacity: 0.9;
+                border-width: 7px;
+            }
+            30% {
+                opacity: 0.8;
+                border-width: 5px;
+            }
+            70% {
+                opacity: 0.3;
+                border-width: 2px;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(55);
+                opacity: 0;
+                border-width: 1px;
+            }
+        }
+
+        #levelUpNotification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(0, 0, 0, 0.85);
+            border: 2px solid #ffb347;
+            color: #ffb347;
+            padding: 18px 32px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 22px;
+            z-index: 45;
+            pointer-events: none;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-shadow: 0 0 10px #ff8c00;
+        }
+
+        #levelUpNotification.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        @media (max-width: 400px) {
+            #menuScreen h2 {
+                font-size: 26px;
+            }
+            .btn-play {
+                padding: 14px 32px;
+                font-size: 16px;
+            }
+            #notification {
+                font-size: 12px;
+                padding: 10px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="notification">Maaf lama ngasih webnya soalnya aing lupa atuh 🗿 - @Rahmad</div>
+    <div id="levelUpNotification">⚡ LEVEL UP! ⚡</div>
+
+    <div id="menuScreen">
+        <div class="menu-icon">🚀</div>
+        <h2>Roket vs Asteroid</h2>
+        <p class="subtitle">Request dari intel khas Purbalingga</p>
+        <button class="btn-play" id="btnPlay">MAIN SEKARANG</button>
+    </div>
+
+    <div id="rippleOverlay">
+        <div class="ripple-ring"></div>
+        <div class="ripple-ring"></div>
+        <div class="ripple-ring"></div>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
+            const menuScreen = document.getElementById('menuScreen');
+            const notification = document.getElementById('notification');
+            const rippleOverlay = document.getElementById('rippleOverlay');
+            const levelUpNotif = document.getElementById('levelUpNotification');
+            const btnPlay = document.getElementById('btnPlay');
+            const gameContainer = document.getElementById('gameContainer');
+
+        
+            const shipImg = new Image();
+            shipImg.src = '/pesawat.png';
+            const shipImgLv2 = new Image();
+            shipImgLv2.src = '/pesawatV2.png';
+
+            const asteroidImg = new Image();
+            asteroidImg.src = '/asteroid.png';
+
+            // State game
+            let gameState = 'menu'; // 'menu' | 'rippling' | 'playing' | 'gameover'
+            let score = 0;
+            let level = 1;
+            let exp = 0;
+            const expMax = 100;
+            let shootTimer = 0;
+            let bullets = [];
+            let asteroids = [];
+            let particles = [];
+            let player = {};
+            let canvasWidth, canvasHeight;
+            let scaleFactor = 1;
+            let stars = [];
+            let activePointerId = null;
+
+            // --- RESIZE & INISIALISASI ---
+            function resizeCanvas() {
+                const rect = gameContainer.getBoundingClientRect();
+                canvasWidth = rect.width;
+                canvasHeight = rect.height;
+                canvas.width = canvasWidth * (window.devicePixelRatio || 1);
+                canvas.height = canvasHeight * (window.devicePixelRatio || 1);
+                canvas.style.width = canvasWidth + 'px';
+                canvas.style.height = canvasHeight + 'px';
+                ctx.setTransform(1, 0, 0, 1, 0, 0);
+                ctx.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+
+                scaleFactor = Math.min(canvasWidth / 450, canvasHeight / 700);
+                if (!player.width) {
+                    player.width = 50 * scaleFactor;
+                    player.height = 60 * scaleFactor;
+                    player.speed = 7 * scaleFactor;
+                    player.x = canvasWidth / 2 - player.width / 2;
+                    player.y = canvasHeight - player.height - 50 * scaleFactor;
+                } else {
+                    player.width = 50 * scaleFactor;
+                    player.height = 60 * scaleFactor;
+                    player.speed = 7 * scaleFactor;
+                    player.y = Math.min(player.y, canvasHeight - player.height - 10);
+                    player.x = Math.min(Math.max(player.x, 0), canvasWidth - player.width);
+                }
+                generateStars();
+            }
+
+            function generateStars() {
+                stars = [];
+                const starCount = Math.floor((canvasWidth * canvasHeight) / 1800);
+                for (let i = 0; i < starCount; i++) {
+                    stars.push({
+                        x: Math.random() * canvasWidth,
+                        y: Math.random() * canvasHeight,
+                        size: Math.random() * 1.8 + 0.3,
+                        twinkle: Math.random() * Math.PI * 2,
+                        twinkleSpeed: Math.random() * 0.03 + 0.008,
+                    });
+                }
+            }
+
+            function initPlayer() {
+                player.x = canvasWidth / 2 - player.width / 2;
+                player.y = canvasHeight - player.height - 50 * scaleFactor;
+                player.width = 50 * scaleFactor;
+                player.height = 60 * scaleFactor;
+                player.speed = 7 * scaleFactor;
+                level = 1;
+                exp = 0;
+            }
+
+            // --- KONTROL SENTUH & MOUSE ---
+            function getEventPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                if (e.touches && e.touches.length > 0) {
+                    return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+                }
+                if (e.changedTouches && e.changedTouches.length > 0) {
+                    return { x: e.changedTouches[0].clientX - rect.left, y: e.changedTouches[0].clientY - rect.top };
+                }
+                return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+            }
+
+            function handlePointerDown(e) {
+                if (gameState === 'gameover') { resetGame(); return; }
+                if (gameState !== 'playing') return;
+                activePointerId = e.pointerId || 'mouse';
+                const pos = getEventPos(e);
+                updatePlayerPosition(pos);
+                e.preventDefault();
+            }
+
+            function handlePointerMove(e) {
+                if (gameState !== 'playing') return;
+                if (activePointerId === null) return;
+                if (e.pointerId !== undefined && e.pointerId !== activePointerId && activePointerId !== 'mouse') return;
+                const pos = getEventPos(e);
+                updatePlayerPosition(pos);
+                e.preventDefault();
+            }
+
+            function handlePointerUp(e) {
+                if (e.pointerId !== undefined && e.pointerId === activePointerId) activePointerId = null;
+                if (activePointerId === 'mouse' && e.type === 'mouseup') activePointerId = null;
+            }
+
+            function updatePlayerPosition(pos) {
+                player.x = pos.x - player.width / 2;
+                player.x = Math.max(0, Math.min(player.x, canvasWidth - player.width));
+                player.y = pos.y - player.height / 2;
+                player.y = Math.max(20, Math.min(player.y, canvasHeight - player.height - 10));
+            }
+
+            gameContainer.addEventListener('pointerdown', handlePointerDown);
+            gameContainer.addEventListener('pointermove', handlePointerMove);
+            gameContainer.addEventListener('pointerup', handlePointerUp);
+            gameContainer.addEventListener('pointerleave', handlePointerUp);
+            gameContainer.addEventListener('pointercancel', handlePointerUp);
+            gameContainer.addEventListener('touchstart', (e) => { if (gameState === 'playing' || gameState === 'gameover') e
+                    .preventDefault(); }, { passive: false });
+            gameContainer.addEventListener('touchmove', (e) => { if (gameState === 'playing') e.preventDefault(); }, {
+                passive: false });
+
+            const keys = {};
+            window.addEventListener('keydown', (e) => {
+                keys[e.code] = true;
+                if (e.code === 'Enter' && gameState === 'gameover') resetGame();
+            });
+            window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+            // --- FUNGSI GAME ---
+            function spawnAsteroid() {
+                const spawnChance = 0.018;
+                if (Math.random() < spawnChance) {
+                    const isBig = Math.random() < 0.35;
+                    const size = isBig ?
+                        (Math.random() * 30 + 38) * scaleFactor :
+                        (Math.random() * 20 + 24) * scaleFactor;
+                    const hp = isBig ? 3 : 1;
+                    asteroids.push({
+                        x: Math.random() * (canvasWidth - size),
+                        y: -size,
+                        width: size,
+                        height: size,
+                        speed: (Math.random() * 1.4 + 0.7) * scaleFactor,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.04,
+                        maxHp: hp,
+                        hp: hp,
+                    });
+                }
+            }
+
+            function spawnExplosion(x, y, count) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 5 * scaleFactor + 2 * scaleFactor;
+                    particles.push({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        life: 1,
+                        decay: Math.random() * 0.03 + 0.02,
+                        size: Math.random() * 3 * scaleFactor + 1.5 * scaleFactor,
+                        color: Math.random() < 0.5 ? '#ff8c00' : '#ffbb33',
+                    });
+                }
+            }
+
+            function checkCollision(rect1, rect2) {
+                const margin = 4 * scaleFactor;
+                return (
+                    rect1.x + margin < rect2.x + rect2.width - margin &&
+                    rect1.x + rect1.width - margin > rect2.x + margin &&
+                    rect1.y + margin < rect2.y + rect2.height - margin &&
+                    rect1.y + rect1.height - margin > rect2.y + margin
+                );
+            }
+
+            function gainExp(amount) {
+                if (level >= 2) return; // maksimal level 2
+                exp += amount;
+                if (exp >= expMax) {
+                    exp = expMax;
+                    levelUp();
+                }
+            }
+
+            function levelUp() {
+                level = 2;
+                exp = 0;
+                // Tampilkan notifikasi level up
+                levelUpNotif.classList.add('show');
+                setTimeout(() => levelUpNotif.classList.remove('show'), 1500);
+                // Efek partikel sekitar pesawat
+                spawnExplosion(player.x + player.width / 2, player.y + player.height / 2, 20);
+            }
+
+            function resetGame() {
+                score = 0;
+                level = 1;
+                exp = 0;
+                bullets = [];
+                asteroids = [];
+                particles = [];
+                shootTimer = 0;
+                gameState = 'playing';
+                initPlayer();
+            }
+
+            // --- UPDATE ---
+            function update() {
+                if (gameState !== 'playing') return;
+
+                // Keyboard
+                if (keys['ArrowLeft'] || keys['KeyA']) player.x -= player.speed;
+                if (keys['ArrowRight'] || keys['KeyD']) player.x += player.speed;
+                if (keys['ArrowUp'] || keys['KeyW']) player.y -= player.speed;
+                if (keys['ArrowDown'] || keys['KeyS']) player.y += player.speed;
+                player.x = Math.max(0, Math.min(player.x, canvasWidth - player.width));
+                player.y = Math.max(20, Math.min(player.y, canvasHeight - player.height - 10));
+
+                // Tembakan (otomatis, bisa ganda jika level >=2)
+                shootTimer++;
+                const shootInterval = 14;
+                if (shootTimer >= shootInterval) {
+                    const bulletW = 5 * scaleFactor;
+                    const bulletH = 14 * scaleFactor;
+                    const bulletSpeed = 9 * scaleFactor;
+                    const centerX = player.x + player.width / 2 - bulletW / 2;
+                    bullets.push({
+                        x: centerX,
+                        y: player.y - 2 * scaleFactor,
+                        width: bulletW,
+                        height: bulletH,
+                        speed: bulletSpeed,
+                    });
+                    if (level >= 2) {
+                        const offsetX = 9 * scaleFactor;
+                        bullets.push({
+                            x: centerX - offsetX,
+                            y: player.y - 2 * scaleFactor,
+                            width: bulletW,
+                            height: bulletH,
+                            speed: bulletSpeed,
+                        });
+                        bullets.push({
+                            x: centerX + offsetX,
+                            y: player.y - 2 * scaleFactor,
+                            width: bulletW,
+                            height: bulletH,
+                            speed: bulletSpeed,
+                        });
+                    }
+                    shootTimer = 0;
+                }
+
+                // Peluru
+                for (let i = bullets.length - 1; i >= 0; i--) {
+                    bullets[i].y -= bullets[i].speed;
+                    if (bullets[i].y + bullets[i].height < 0) bullets.splice(i, 1);
+                }
+
+                spawnAsteroid();
+
+                // Asteroid & collision
+                for (let i = asteroids.length - 1; i >= 0; i--) {
+                    const a = asteroids[i];
+                    a.y += a.speed;
+                    a.rotation += a.rotSpeed;
+
+                    if (checkCollision(player, a)) {
+                        spawnExplosion(player.x + player.width / 2, player.y + player.height / 2, 30);
+                        spawnExplosion(a.x + a.width / 2, a.y + a.height / 2, 15);
+                        gameState = 'gameover';
+                    }
+
+                    for (let j = bullets.length - 1; j >= 0; j--) {
+                        if (a && checkCollision(a, bullets[j])) {
+                            a.hp--;
+                            bullets.splice(j, 1);
+                            spawnExplosion(a.x + a.width / 2, a.y + a.height / 2, 4);
+                            if (a.hp <= 0) {
+                                const expGain = a.maxHp > 1 ? 30 : 10;
+                                score += 10;
+                                gainExp(expGain);
+                                spawnExplosion(a.x + a.width / 2, a.y + a.height / 2, 8);
+                                asteroids.splice(i, 1);
+                            }
+                            break;
+                        }
+                    }
+
+                    if (a && a.y > canvasHeight + a.height) {
+                        asteroids.splice(i, 1);
+                    }
+                }
+
+                // Partikel
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    particles[i].x += particles[i].vx;
+                    particles[i].y += particles[i].vy;
+                    particles[i].life -= particles[i].decay;
+                    if (particles[i].life <= 0) particles.splice(i, 1);
+                }
+            }
+
+            // --- DRAW ---
+            function drawStars() {
+                for (const star of stars) {
+                    star.twinkle += star.twinkleSpeed;
+                    const alpha = 0.3 + Math.abs(Math.sin(star.twinkle)) * 0.7;
+                    ctx.fillStyle = `rgba(200,200,210,${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            function drawPlayer() {
+                ctx.save();
+                const useLv2 = level >= 2 && shipImgLv2.complete && shipImgLv2.naturalHeight !== 0;
+                const imgToUse = useLv2 ? shipImgLv2 : shipImg;
+
+                if (imgToUse.complete && imgToUse.naturalHeight !== 0) {
+                    ctx.drawImage(imgToUse, player.x, player.y, player.width, player.height);
+                } else {
+                    // Fallback roket
+                    const w = player.width;
+                    const h = player.height;
+                    const px = player.x;
+                    const py = player.y;
+
+                    if (level >= 2) {
+                        // Roket upgraded (silver, dua laras)
+                        const bodyGrad = ctx.createLinearGradient(px, py, px + w, py);
+                        bodyGrad.addColorStop(0, '#d0d0d0');
+                        bodyGrad.addColorStop(0.5, '#f5f5f5');
+                        bodyGrad.addColorStop(1, '#a0a0a0');
+                        ctx.fillStyle = bodyGrad;
+                        ctx.beginPath();
+                        ctx.roundRect(px + w * 0.15, py + h * 0.15, w * 0.7, h * 0.7, w * 0.12);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#ffaa00';
+                        ctx.beginPath();
+                        ctx.moveTo(px + w / 2, py);
+                        ctx.lineTo(px + w * 0.25, py + h * 0.18);
+                        ctx.lineTo(px + w * 0.75, py + h * 0.18);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = '#777';
+                        ctx.beginPath();
+                        ctx.moveTo(px + w * 0.15, py + h * 0.5);
+                        ctx.lineTo(px - w * 0.1, py + h * 0.9);
+                        ctx.lineTo(px + w * 0.2, py + h * 0.78);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.moveTo(px + w * 0.85, py + h * 0.5);
+                        ctx.lineTo(px + w * 1.1, py + h * 0.9);
+                        ctx.lineTo(px + w * 0.8, py + h * 0.78);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = '#7ec8e3';
+                        ctx.beginPath();
+                        ctx.arc(px + w / 2, py + h * 0.3, w * 0.12, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#333';
+                        ctx.lineWidth = w * 0.04;
+                        ctx.stroke();
+
+                        const flameGrad = ctx.createLinearGradient(px, py + h * 0.8, px, py + h);
+                        flameGrad.addColorStop(0, '#ff8c00');
+                        flameGrad.addColorStop(1, '#ffdd44');
+                        ctx.fillStyle = flameGrad;
+                        ctx.beginPath();
+                        ctx.moveTo(px + w * 0.35, py + h * 0.78);
+                        ctx.quadraticCurveTo(px + w * 0.5, py + h * 1.2, px + w * 0.65, py + h * 0.78);
+                        ctx.quadraticCurveTo(px + w * 0.5, py + h * 0.95, px + w * 0.35, py + h * 0.78);
+                        ctx.fill();
+                    } else {
+                        // Roket level 1
+                        const bodyGrad = ctx.createLinearGradient(px, py, px + w, py);
+                        bodyGrad.addColorStop(0, '#c0c0c0');
+                        bodyGrad.addColorStop(0.5, '#e8e8e8');
+                        bodyGrad.addColorStop(1, '#a0a0a0');
+                        ctx.fillStyle = bodyGrad;
+                        ctx.beginPath();
+                        ctx.roundRect(px + w * 0.2, py + h * 0.15, w * 0.6, h * 0.7, w * 0.12);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#d4d4d4';
+                        ctx.beginPath();
+                        ctx.moveTo(px + w / 2, py);
+                        ctx.lineTo(px + w * 0.22, py + h * 0.18);
+                        ctx.lineTo(px + w * 0.78, py + h * 0.18);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = '#888';
+                        ctx.beginPath();
+                        ctx.moveTo(px + w * 0.2, py + h * 0.55);
+                        ctx.lineTo(px, py + h * 0.9);
+                        ctx.lineTo(px + w * 0.2, py + h * 0.78);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.moveTo(px + w * 0.8, py + h * 0.55);
+                        ctx.lineTo(px + w, py + h * 0.9);
+                        ctx.lineTo(px + w * 0.8, py + h * 0.78);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        ctx.fillStyle = '#7ec8e3';
+                        ctx.beginPath();
+                        ctx.arc(px + w / 2, py + h * 0.32, w * 0.14, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = '#555';
+                        ctx.lineWidth = w * 0.04;
+                        ctx.stroke();
+
+                        const flameGrad = ctx.createLinearGradient(px, py + h * 0.8, px, py + h);
+                        flameGrad.addColorStop(0, '#ff8c00');
+                        flameGrad.addColorStop(1, '#ffdd44');
+                        ctx.fillStyle = flameGrad;
+                        ctx.beginPath();
+                        ctx.moveTo(px + w * 0.3, py + h * 0.78);
+                        ctx.quadraticCurveTo(px + w * 0.5, py + h * 1.15, px + w * 0.7, py + h * 0.78);
+                        ctx.quadraticCurveTo(px + w * 0.5, py + h * 0.9, px + w * 0.3, py + h * 0.78);
+                        ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+
+            function drawBullets() {
+                for (const b of bullets) {
+                    ctx.fillStyle = level >= 2 ? '#ffbb33' : '#ffffff';
+                    ctx.shadowColor = level >= 2 ? '#ffaa00' : '#ffffff';
+                    ctx.shadowBlur = 5 * scaleFactor;
+                    ctx.fillRect(b.x, b.y, b.width, b.height);
+                    ctx.shadowBlur = 0;
+                }
+            }
+
+            function drawAsteroids() {
+                for (const a of asteroids) {
+                    ctx.save();
+                    const cx = a.x + a.width / 2;
+                    const cy = a.y + a.height / 2;
+                    ctx.translate(cx, cy);
+                    ctx.rotate(a.rotation);
+                    ctx.translate(-cx, -cy);
+
+                    if (asteroidImg.complete && asteroidImg.naturalHeight !== 0) {
+                        ctx.drawImage(asteroidImg, a.x, a.y, a.width, a.height);
+                    } else {
+                        const grad = ctx.createLinearGradient(a.x, a.y, a.x + a.width, a.y + a.height);
+                        grad.addColorStop(0, '#6b6b6b');
+                        grad.addColorStop(0.5, '#7d7d7d');
+                        grad.addColorStop(1, '#555');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        const r = a.width / 2;
+                        const cx2 = a.x + r;
+                        const cy2 = a.y + r;
+                        const points = 9;
+                        for (let i = 0; i < points; i++) {
+                            const angle = (i / points) * Math.PI * 2;
+                            const radiusVar = r * (0.7 + Math.sin(i * 2.7) * 0.3 + Math.cos(i * 3.1) * 0.2);
+                            const px = cx2 + Math.cos(angle) * radiusVar;
+                            const py = cy2 + Math.sin(angle) * radiusVar;
+                            if (i === 0) ctx.moveTo(px, py);
+                            else ctx.lineTo(px, py);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.strokeStyle = '#444';
+                        ctx.lineWidth = 1.5 * scaleFactor;
+                        ctx.stroke();
+                        ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                        ctx.beginPath();
+                        ctx.arc(cx2 - r * 0.3, cy2 - r * 0.2, r * 0.25, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+
+                    // Health bar untuk asteroid besar (maxHp > 1)
+                    if (a.maxHp > 1 && a.hp > 0) {
+                        const barWidth = a.width * 0.7;
+                        const barHeight = 3.5 * scaleFactor;
+                        const barX = a.x + a.width / 2 - barWidth / 2;
+                        const barY = a.y - 8 * scaleFactor;
+                        ctx.fillStyle = '#333';
+                        ctx.fillRect(barX, barY, barWidth, barHeight);
+                        const hpPercent = a.hp / a.maxHp;
+                        let color = '#4caf50';
+                        if (hpPercent <= 0.3) color = '#f44336';
+                        else if (hpPercent <= 0.6) color = '#ff9800';
+                        ctx.fillStyle = color;
+                        ctx.fillRect(barX, barY, barWidth * hpPercent, barHeight);
+                    }
+                }
+            }
+
+            function drawParticles() {
+                for (const p of particles) {
+                    ctx.fillStyle = `rgba(255,140,0,${p.life})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            function drawHUD() {
+                // Skor kiri atas
+                ctx.fillStyle = '#d4d4d4';
+                ctx.font = `bold ${16*scaleFactor}px 'Segoe UI', Arial, sans-serif`;
+                ctx.textAlign = 'left';
+                ctx.fillText('Skor: ' + score, 16 * scaleFactor, 32 * scaleFactor);
+
+                // EXP bar kanan atas
+                const barWidth = 130 * scaleFactor;
+                const barHeight = 14 * scaleFactor;
+                const barX = canvasWidth - barWidth - 20 * scaleFactor;
+                const barY = 20 * scaleFactor;
+                ctx.fillStyle = '#444';
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+                const expPercent = exp / expMax;
+                const fillColor = level >= 2 ? '#ffb347' : '#ff8c00';
+                ctx.fillStyle = fillColor;
+                ctx.fillRect(barX, barY, barWidth * expPercent, barHeight);
+                ctx.strokeStyle = '#777';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(barX, barY, barWidth, barHeight);
+
+                ctx.fillStyle = '#fff';
+                ctx.font = `bold ${10*scaleFactor}px 'Segoe UI', Arial, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('Lv.' + level, barX + barWidth / 2, barY - 4 * scaleFactor);
+                ctx.textAlign = 'left';
+            }
+
+            function drawGameOverOverlay() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                ctx.fillStyle = '#e0e0e0';
+                ctx.font = `bold ${36*scaleFactor}px 'Segoe UI', Arial, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', canvasWidth / 2, canvasHeight / 2 - 20 * scaleFactor);
+                ctx.fillStyle = '#b0b0b0';
+                ctx.font = `${15*scaleFactor}px 'Segoe UI', Arial, sans-serif`;
+                ctx.fillText('Sentuh layar atau ENTER untuk ulang', canvasWidth / 2, canvasHeight / 2 + 25 * scaleFactor);
+                ctx.fillStyle = '#ff8c00';
+                ctx.font = `bold ${20*scaleFactor}px 'Segoe UI', Arial, sans-serif`;
+                ctx.fillText('Skor Akhir: ' + score, canvasWidth / 2, canvasHeight / 2 + 60 * scaleFactor);
+                ctx.textAlign = 'left';
+            }
+
+            // --- GAME LOOP ---
+            function gameLoop() {
+                ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+                ctx.fillStyle = '#222';
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                drawStars();
+
+                if (gameState === 'playing' || gameState === 'gameover') {
+                    update();
+                    drawBullets();
+                    drawAsteroids();
+                    drawParticles();
+                    drawPlayer();
+                    drawHUD();
+                    if (gameState === 'gameover') drawGameOverOverlay();
+                }
+                if (gameState === 'menu' || gameState === 'rippling') {
+                    drawPlayer();
+                    drawHUD();
+                }
+                requestAnimationFrame(gameLoop);
+            }
+
+            // --- MULAI GAME DENGAN ANIMASI DONAT ---
+            function startGame() {
+                if (gameState === 'rippling') return;
+                gameState = 'rippling';
+                rippleOverlay.classList.add('active');
+                const rings = rippleOverlay.querySelectorAll('.ripple-ring');
+                rings.forEach((ring, i) => {
+                    ring.classList.remove('animate');
+                    void ring.offsetWidth;
+                    ring.style.animationDelay = (i * 0.13) + 's';
+                    ring.classList.add('animate');
+                });
+                setTimeout(() => {
+                    rippleOverlay.classList.remove('active');
+                    rings.forEach(ring => ring.classList.remove('animate'));
+                    menuScreen.classList.add('fade-out');
+                    setTimeout(() => {
+                        menuScreen.style.display = 'none';
+                        resetGame();
+                        gameState = 'playing';
+                        setTimeout(() => {
+                            notification.classList.add('show');
+                        }, 200);
+                        setTimeout(() => {
+                            notification.classList.remove('show');
+                        }, 8200);
+                    }, 400);
+                }, 1400);
+            }
+
+            btnPlay.addEventListener('click', startGame);
+            btnPlay.addEventListener('touchend', (e) => { e.preventDefault();
+                startGame(); });
+            canvas.addEventListener('click', () => { if (gameState === 'gameover') resetGame(); });
+
+            window.addEventListener('resize', () => { resizeCanvas();
+                initPlayer(); });
+            window.addEventListener('orientationchange', () => { setTimeout(() => { resizeCanvas();
+                    initPlayer(); }, 300); });
+
+            // Polyfill roundRect
+            if (!ctx.roundRect) {
+                ctx.roundRect = function(x, y, w, h, r) {
+                    if (typeof r === 'number') r = { tl: r, tr: r, br: r, bl: r };
+                    ctx.beginPath();
+                    ctx.moveTo(x + r.tl, y);
+                    ctx.lineTo(x + w - r.tr, y);
+                    ctx.quadraticCurveTo(x + w, y, x + w, y + r.tr);
+                    ctx.lineTo(x + w, y + h - r.br);
+                    ctx.quadraticCurveTo(x + w, y + h, x + w - r.br, y + h);
+                    ctx.lineTo(x + r.bl, y + h);
+                    ctx.quadraticCurveTo(x, y + h, x, y + h - r.bl);
+                    ctx.lineTo(x, y + r.tl);
+                    ctx.quadraticCurveTo(x, y, x + r.tl, y);
+                    ctx.closePath();
+                };
+            }
+
+            resizeCanvas();
+            initPlayer();
+            gameLoop();
+        })();
+    </script>
+</body>
+</html>
